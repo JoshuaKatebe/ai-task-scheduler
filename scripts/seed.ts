@@ -1,5 +1,7 @@
+import { hashPassword } from "better-auth/crypto";
 import { getDb, isDatabaseConfigured } from "@/db";
 import {
+  account,
   evaluationResponses,
   fixedCommitments,
   realignmentLogs,
@@ -9,7 +11,10 @@ import {
   user,
   userPreferences,
 } from "@/db/schema";
-import { createInitialSeedData } from "@/lib/data/seed-data";
+import {
+  createInitialSeedData,
+  DEMO_USER_PASSWORD,
+} from "@/lib/data/seed-data";
 
 async function main() {
   if (!isDatabaseConfigured()) {
@@ -31,6 +36,18 @@ async function main() {
       email: seedUser.email,
       emailVerified: true,
       regNo: seedUser.regNo ?? null,
+    })
+    .onConflictDoNothing();
+
+  const hashedPassword = await hashPassword(DEMO_USER_PASSWORD);
+  await db
+    .insert(account)
+    .values({
+      id: `acc_${seedUser.id}`,
+      accountId: seedUser.id,
+      providerId: "credential",
+      userId: seedUser.id,
+      password: hashedPassword,
     })
     .onConflictDoNothing();
 

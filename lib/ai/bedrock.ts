@@ -18,12 +18,38 @@ export function getBedrockModelId(): string {
 }
 
 export function isBedrockConfigured(): boolean {
+  const providerOverride = process.env.AI_PROVIDER?.trim().toLowerCase();
+  if (providerOverride === "local" || providerOverride === "local-fallback") {
+    return false;
+  }
   return Boolean(
     (process.env.AWS_ACCESS_KEY_ID?.trim() &&
       process.env.AWS_SECRET_ACCESS_KEY?.trim()) ||
-      process.env.AWS_BEARER_TOKEN_BEDROCK?.trim() ||
       process.env.AWS_PROFILE?.trim()
   );
+}
+
+function createBedrockProvider() {
+  const region = process.env.AWS_REGION?.trim() || "us-east-1";
+  const accessKeyId = process.env.AWS_ACCESS_KEY_ID?.trim();
+  const secretAccessKey = process.env.AWS_SECRET_ACCESS_KEY?.trim();
+  const sessionToken = process.env.AWS_SESSION_TOKEN?.trim();
+
+  if (accessKeyId && secretAccessKey) {
+    // Pass empty apiKey so IAM SigV4 is always used even if a bearer token env var exists.
+    return createAmazonBedrock({
+      region,
+      accessKeyId,
+      secretAccessKey,
+      ...(sessionToken ? { sessionToken } : {}),
+      apiKey: "",
+    });
+  }
+
+  return createAmazonBedrock({
+    region,
+    apiKey: "",
+  });
 }
 
 const PrioritizationItemSchema = z.object({
@@ -147,9 +173,7 @@ export async function prioritizeTasks(
 
   if (isBedrockConfigured()) {
     try {
-      const bedrock = createAmazonBedrock({
-        region: process.env.AWS_REGION?.trim() || "us-east-1",
-      });
+      const bedrock = createBedrockProvider();
 
       const taskSummary = activeTasks.map((t) => ({
         taskId: t.id,
@@ -222,9 +246,7 @@ export async function generateScheduleExplanation(params: {
 
   if (isBedrockConfigured()) {
     try {
-      const bedrock = createAmazonBedrock({
-        region: process.env.AWS_REGION?.trim() || "us-east-1",
-      });
+      const bedrock = createBedrockProvider();
 
       const { output } = await generateText({
         model: bedrock(modelId),

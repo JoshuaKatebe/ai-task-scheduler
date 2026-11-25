@@ -89,6 +89,14 @@ export default function SignInPage() {
           Sign in to access your AI task queue and daily schedule.
         </p>
 
+        {storageMode === "neon" && (
+          <div className="mt-6 rounded-xl border border-indigo-400/30 bg-indigo-500/10 p-3.5 text-xs text-indigo-100 leading-relaxed">
+            NeonDB & Better Auth are active. The seeded student account (
+            <span className="font-mono text-white">gift@student.edu</span>) is
+            pre-filled below, or you can create a new student account.
+          </div>
+        )}
+
         {storageMode === "local-fallback" && (
           <div className="mt-6 rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-4">
             <div className="flex items-start gap-3">
