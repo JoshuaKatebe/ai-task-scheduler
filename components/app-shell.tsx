@@ -15,25 +15,55 @@ import {
   X,
 } from "lucide-react";
 import { toast } from "sonner";
+import { AlignLogoMark } from "@/components/home/svg-marks";
 import { ReminderBell } from "@/components/reminder-bell";
 import { signOutActiveUser } from "@/lib/auth-client";
 import type { SystemStatus } from "@/lib/types";
 
 const NAV_ITEMS = [
-  { href: "/dashboard", label: "Today's Schedule", icon: CalendarDays },
-  { href: "/tasks", label: "Tasks", icon: CheckSquare },
-  { href: "/availability", label: "Availability & Routine", icon: Clock3 },
-  { href: "/analytics", label: "Analytics & Evaluation", icon: BarChart3 },
+  {
+    href: "/dashboard",
+    label: "Today's Schedule",
+    description: "Timeline & realignment",
+    icon: CalendarDays,
+  },
+  {
+    href: "/tasks",
+    label: "Tasks",
+    description: "Priority queue",
+    icon: CheckSquare,
+  },
+  {
+    href: "/availability",
+    label: "Availability",
+    description: "Hours & fixed routine",
+    icon: Clock3,
+  },
+  {
+    href: "/analytics",
+    label: "Analytics",
+    description: "Adherence & evaluation",
+    icon: BarChart3,
+  },
 ];
+
+function getInitials(name?: string | null): string {
+  if (!name) return "ST";
+  const parts = name.trim().split(/\s+/);
+  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+  return `${parts[0][0] ?? ""}${parts[parts.length - 1][0] ?? ""}`.toUpperCase();
+}
 
 export function AppShell({
   children,
   title,
   subtitle,
+  headerActions,
 }: {
   children: React.ReactNode;
   title: string;
   subtitle?: string;
+  headerActions?: React.ReactNode;
 }) {
   const pathname = usePathname();
   const router = useRouter();
@@ -47,6 +77,15 @@ export function AppShell({
       .catch(() => undefined);
   }, []);
 
+  useEffect(() => {
+    if (!mobileOpen) return;
+    function onKeyDown(e: KeyboardEvent) {
+      if (e.key === "Escape") setMobileOpen(false);
+    }
+    document.addEventListener("keydown", onKeyDown);
+    return () => document.removeEventListener("keydown", onKeyDown);
+  }, [mobileOpen]);
+
   async function handleSignOut() {
     const mode = status?.storageMode ?? "local-fallback";
     await signOutActiveUser(mode);
@@ -55,170 +94,190 @@ export function AppShell({
     router.refresh();
   }
 
-  return (
-    <div className="min-h-screen flex bg-[#f8f9fc] text-slate-900">
-      {/* Desktop Sidebar */}
-      <aside className="hidden lg:flex lg:w-64 lg:flex-col bg-[#131729] text-slate-200 border-r border-white/10 shrink-0">
-        <div className="h-16 px-5 flex items-center gap-3 border-b border-white/10">
-          <div className="flex items-center gap-1" aria-hidden="true">
-            <span className="h-2.5 w-2.5 rounded-full bg-[#ef4444]" />
-            <span className="h-2.5 w-2.5 rounded-full bg-[#f59e0b]" />
-            <span className="h-2.5 w-2.5 rounded-full bg-[#10b981]" />
-          </div>
-          <div>
-            <p className="text-sm font-semibold text-white leading-none">
+  const sidebarContent = (isMobile = false) => (
+    <>
+      {/* Brand Header */}
+      <div className="h-16 px-5 flex items-center justify-between border-b border-zinc-200/80 shrink-0">
+        <Link
+          href="/"
+          className="inline-flex items-center gap-2.5 text-zinc-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-600 rounded-lg"
+        >
+          <AlignLogoMark className="h-7 w-7" />
+          <div className="leading-none">
+            <span className="text-[15px] font-semibold tracking-tight text-zinc-950 block">
               AlignAI
-            </p>
-            <p className="text-[10px] text-slate-400 mt-1">
-              Student Task Scheduler
-            </p>
+            </span>
+            <span className="text-[11px] text-zinc-500 mt-0.5 block">
+              Study Planner
+            </span>
+          </div>
+        </Link>
+        {isMobile && (
+          <button
+            type="button"
+            onClick={() => setMobileOpen(false)}
+            aria-label="Close navigation menu"
+            className="inline-flex h-9 w-9 items-center justify-center rounded-lg text-zinc-500 hover:bg-zinc-100 hover:text-zinc-900 transition-colors cursor-pointer"
+          >
+            <X className="h-5 w-5" />
+          </button>
+        )}
+      </div>
+
+      {/* Primary Navigation */}
+      <nav
+        aria-label="Workspace navigation"
+        className="flex-1 overflow-y-auto px-3 py-4 space-y-1"
+      >
+        {NAV_ITEMS.map((item) => {
+          const Icon = item.icon;
+          const active = pathname === item.href;
+          return (
+            <Link
+              key={item.href}
+              href={item.href}
+              onClick={isMobile ? () => setMobileOpen(false) : undefined}
+              aria-current={active ? "page" : undefined}
+              className={`group relative flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-600 ${
+                active
+                  ? "bg-zinc-900 text-white"
+                  : "text-zinc-600 hover:bg-zinc-100 hover:text-zinc-950"
+              }`}
+            >
+              {active && (
+                <span
+                  aria-hidden="true"
+                  className="absolute left-0 top-2 bottom-2 w-1 rounded-r-full bg-orange-500"
+                />
+              )}
+              <Icon
+                className={`h-[18px] w-[18px] shrink-0 transition-colors ${
+                  active
+                    ? "text-orange-400"
+                    : "text-zinc-400 group-hover:text-zinc-700"
+                }`}
+              />
+              <span className="truncate">{item.label}</span>
+            </Link>
+          );
+        })}
+      </nav>
+
+      {/* Compact System Status & User Footer */}
+      <div className="p-3.5 border-t border-zinc-200/80 space-y-3 shrink-0 bg-zinc-50/70">
+        <div className="rounded-lg border border-zinc-200/80 bg-white px-3 py-2.5 space-y-1.5 text-xs">
+          <div className="flex items-center justify-between gap-2">
+            <span className="inline-flex items-center gap-1.5 text-zinc-500">
+              <Database className="h-3.5 w-3.5 text-zinc-400" />
+              Storage
+            </span>
+            <span className="inline-flex items-center gap-1.5 font-medium text-zinc-800">
+              <span
+                className={`h-1.5 w-1.5 rounded-full ${
+                  status?.storageMode === "neon"
+                    ? "bg-emerald-500"
+                    : "bg-zinc-400"
+                }`}
+              />
+              {status?.storageMode === "neon" ? "NeonDB" : "Local"}
+            </span>
+          </div>
+          <div className="flex items-center justify-between gap-2">
+            <span className="inline-flex items-center gap-1.5 text-zinc-500">
+              <Cpu className="h-3.5 w-3.5 text-zinc-400" />
+              Engine
+            </span>
+            <span className="inline-flex items-center gap-1.5 font-medium text-zinc-800">
+              <span
+                className={`h-1.5 w-1.5 rounded-full ${
+                  status?.aiMode === "bedrock"
+                    ? "bg-orange-500"
+                    : "bg-teal-500"
+                }`}
+              />
+              {status?.aiMode === "bedrock" ? "Bedrock" : "Local AI"}
+            </span>
           </div>
         </div>
 
-        <nav className="flex-1 px-3 py-5 space-y-1">
-          {NAV_ITEMS.map((item) => {
-            const Icon = item.icon;
-            const active = pathname === item.href;
-            return (
-              <Link
-                key={item.href}
-                href={item.href}
-                className={`flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors ${
-                  active
-                    ? "bg-indigo-500/20 text-white border border-indigo-400/30"
-                    : "text-slate-400 hover:bg-white/5 hover:text-white"
-                }`}
+        {status?.user && (
+          <div className="flex items-center justify-between gap-2 px-0.5">
+            <div className="flex items-center gap-2.5 min-w-0">
+              <div
+                aria-hidden="true"
+                className="h-8 w-8 rounded-full bg-zinc-900 text-white text-xs font-semibold flex items-center justify-center shrink-0"
               >
-                <Icon
-                  className={`h-4 w-4 ${
-                    active ? "text-indigo-400" : "text-slate-400"
-                  }`}
-                />
-                {item.label}
-              </Link>
-            );
-          })}
-        </nav>
-
-        {/* System Mode Info & User Footer */}
-        <div className="p-4 border-t border-white/10 space-y-3">
-          <div className="rounded-lg bg-[#1e243b] p-3 space-y-1.5 text-[11px]">
-            <div className="flex items-center justify-between text-slate-300">
-              <span className="inline-flex items-center gap-1.5">
-                <Database className="h-3.5 w-3.5 text-emerald-400" />
-                Storage
-              </span>
-              <span className="font-medium text-white">
-                {status?.storageMode === "neon" ? "NeonDB" : "Local Mode"}
-              </span>
-            </div>
-            <div className="flex items-center justify-between text-slate-300">
-              <span className="inline-flex items-center gap-1.5">
-                <Cpu className="h-3.5 w-3.5 text-indigo-400" />
-                AI Engine
-              </span>
-              <span className="font-medium text-white">
-                {status?.aiMode === "bedrock" ? "Bedrock" : "Local AI"}
-              </span>
-            </div>
-          </div>
-
-          {status?.user && (
-            <div className="flex items-center justify-between gap-2 pt-1">
+                {getInitials(status.user.name)}
+              </div>
               <div className="min-w-0">
-                <p className="text-xs font-semibold text-white truncate">
+                <p className="text-xs font-semibold text-zinc-900 truncate">
                   {status.user.name}
                 </p>
-                <p className="text-[11px] text-slate-400 truncate">
+                <p className="text-[11px] text-zinc-500 truncate">
                   {status.user.regNo
                     ? `Reg: ${status.user.regNo}`
                     : status.user.email}
                 </p>
               </div>
-              <button
-                type="button"
-                onClick={handleSignOut}
-                className="rounded-lg p-2 text-slate-400 hover:bg-white/10 hover:text-white transition-colors"
-                title="Sign out"
-              >
-                <LogOut className="h-4 w-4" />
-              </button>
             </div>
-          )}
-        </div>
+            <button
+              type="button"
+              onClick={handleSignOut}
+              className="inline-flex h-9 w-9 items-center justify-center rounded-lg text-zinc-500 hover:bg-zinc-200/70 hover:text-zinc-900 transition-colors shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-600"
+              aria-label="Sign out"
+              title="Sign out"
+            >
+              <LogOut className="h-4 w-4" />
+            </button>
+          </div>
+        )}
+      </div>
+    </>
+  );
+
+  return (
+    <div className="min-h-dvh lg:h-dvh lg:overflow-hidden flex bg-[#f7f7f5] text-zinc-900">
+      {/* Desktop Fixed-Height Sidebar (never scrolls with main content) */}
+      <aside className="hidden lg:flex lg:w-64 lg:h-dvh lg:flex-col bg-white border-r border-zinc-200/90 shrink-0">
+        {sidebarContent(false)}
       </aside>
 
-      {/* Mobile Drawer */}
+      {/* Mobile Slide-Over Drawer */}
       {mobileOpen && (
-        <div className="fixed inset-0 z-50 lg:hidden flex">
+        <div
+          className="fixed inset-0 z-50 lg:hidden flex"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Navigation menu"
+        >
           <div
-            className="fixed inset-0 bg-slate-950/60"
+            className="fixed inset-0 bg-zinc-950/40 backdrop-blur-[2px]"
             onClick={() => setMobileOpen(false)}
           />
-          <aside className="relative w-64 bg-[#131729] text-slate-200 flex flex-col z-10">
-            <div className="h-16 px-5 flex items-center justify-between border-b border-white/10">
-              <span className="font-semibold text-white">AlignAI</span>
-              <button
-                type="button"
-                onClick={() => setMobileOpen(false)}
-                className="text-slate-400 hover:text-white"
-              >
-                <X className="h-5 w-5" />
-              </button>
-            </div>
-            <nav className="flex-1 px-3 py-4 space-y-1">
-              {NAV_ITEMS.map((item) => {
-                const Icon = item.icon;
-                const active = pathname === item.href;
-                return (
-                  <Link
-                    key={item.href}
-                    href={item.href}
-                    onClick={() => setMobileOpen(false)}
-                    className={`flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium ${
-                      active
-                        ? "bg-indigo-500/20 text-white"
-                        : "text-slate-400 hover:bg-white/5 hover:text-white"
-                    }`}
-                  >
-                    <Icon className="h-4 w-4" />
-                    {item.label}
-                  </Link>
-                );
-              })}
-            </nav>
-            <div className="p-4 border-t border-white/10">
-              <button
-                type="button"
-                onClick={handleSignOut}
-                className="w-full inline-flex items-center justify-center gap-2 rounded-lg bg-white/10 px-3 py-2 text-xs font-medium text-white hover:bg-white/15"
-              >
-                <LogOut className="h-4 w-4" />
-                Sign Out
-              </button>
-            </div>
+          <aside className="relative w-72 max-w-[82vw] h-dvh bg-white border-r border-zinc-200 flex flex-col z-10 shadow-xl">
+            {sidebarContent(true)}
           </aside>
         </div>
       )}
 
-      {/* Main Content */}
-      <div className="flex-1 flex flex-col min-w-0">
-        <header className="h-16 bg-white border-b border-slate-200 px-4 sm:px-6 flex items-center justify-between gap-4 sticky top-0 z-30">
+      {/* Main Content Area (independent scroll container on desktop) */}
+      <div className="flex-1 flex flex-col min-w-0 lg:h-dvh lg:overflow-hidden">
+        <header className="h-16 bg-white/95 backdrop-blur-md border-b border-zinc-200/90 px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-4 sticky top-0 lg:static z-30 shrink-0">
           <div className="flex items-center gap-3 min-w-0">
             <button
               type="button"
               onClick={() => setMobileOpen(true)}
-              className="lg:hidden rounded-lg p-2 text-slate-600 hover:bg-slate-100"
-              aria-label="Toggle navigation"
+              className="lg:hidden inline-flex h-10 w-10 items-center justify-center rounded-lg border border-zinc-200 text-zinc-700 hover:bg-zinc-50 transition-colors cursor-pointer"
+              aria-label="Open navigation menu"
             >
               <Menu className="h-5 w-5" />
             </button>
             <div className="min-w-0">
-              <h1 className="text-base sm:text-lg font-semibold text-slate-900 truncate">
+              <h1 className="text-base sm:text-[17px] font-semibold tracking-tight text-zinc-950 truncate">
                 {title}
               </h1>
               {subtitle && (
-                <p className="text-xs text-slate-500 truncate hidden sm:block">
+                <p className="text-xs text-zinc-500 truncate hidden sm:block mt-0.5">
                   {subtitle}
                 </p>
               )}
@@ -226,32 +285,15 @@ export function AppShell({
           </div>
 
           <div className="flex items-center gap-2.5 shrink-0">
-            <span
-              className={`hidden md:inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-medium border ${
-                status?.storageMode === "neon"
-                  ? "bg-emerald-50 text-emerald-700 border-emerald-200"
-                  : "bg-slate-100 text-slate-700 border-slate-200"
-              }`}
-            >
-              <Database className="h-3 w-3" />
-              {status?.storageMode === "neon" ? "NeonDB" : "Local Store"}
-            </span>
-            <span
-              className={`hidden md:inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-medium border ${
-                status?.aiMode === "bedrock"
-                  ? "bg-indigo-50 text-indigo-700 border-indigo-200"
-                  : "bg-amber-50 text-amber-800 border-amber-200"
-              }`}
-            >
-              <Cpu className="h-3 w-3" />
-              {status?.aiMode === "bedrock" ? "Amazon Bedrock" : "Local AI"}
-            </span>
+            {headerActions}
             <ReminderBell />
           </div>
         </header>
 
-        <main className="flex-1 p-4 sm:p-6 lg:p-8 max-w-7xl w-full mx-auto">
-          {children}
+        <main className="flex-1 lg:overflow-y-auto">
+          <div className="p-4 sm:p-6 lg:p-8 max-w-[1320px] w-full mx-auto">
+            {children}
+          </div>
         </main>
       </div>
     </div>

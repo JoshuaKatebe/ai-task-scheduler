@@ -53,7 +53,7 @@ interface AnalyticsData {
   recentLogs: RealignmentLog[];
 }
 
-const CHART_COLORS = ["#6366f1", "#10b981", "#f59e0b", "#ef4444", "#0ea5e9"];
+const CHART_COLORS = ["#ea580c", "#18181b", "#0d9488", "#d97706", "#52525b"];
 
 function ScorePicker({
   label,
@@ -67,8 +67,8 @@ function ScorePicker({
   return (
     <div className="space-y-1.5">
       <div className="flex items-center justify-between">
-        <span className="text-xs font-medium text-slate-700">{label}</span>
-        <span className="text-xs font-semibold text-indigo-600">
+        <span className="text-xs font-medium text-zinc-700">{label}</span>
+        <span className="font-mono text-xs font-semibold text-orange-600 tabular-nums">
           {value} / 5
         </span>
       </div>
@@ -78,15 +78,15 @@ function ScorePicker({
             key={n}
             type="button"
             onClick={() => onChange(n)}
-            className={`flex-1 rounded-lg border py-1.5 text-xs font-semibold transition-colors inline-flex items-center justify-center gap-1 ${
+            className={`flex-1 rounded-lg border py-2 text-xs font-semibold transition-colors inline-flex items-center justify-center gap-1 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-600 ${
               n <= value
-                ? "border-indigo-500 bg-indigo-50 text-indigo-700"
-                : "border-slate-200 bg-white text-slate-500 hover:bg-slate-50"
+                ? "border-orange-500/80 bg-orange-50 text-orange-800"
+                : "border-zinc-200 bg-white text-zinc-500 hover:bg-zinc-50 hover:text-zinc-800"
             }`}
           >
             <Star
               className={`h-3 w-3 ${
-                n <= value ? "fill-indigo-500 text-indigo-500" : ""
+                n <= value ? "fill-orange-500 text-orange-500" : ""
               }`}
             />
             {n}
@@ -170,7 +170,7 @@ export default function AnalyticsPage() {
         }),
       });
       if (!res.ok) throw new Error("Failed to record evaluation");
-      toast.success("System evaluation response recorded");
+      toast.success("Evaluation recorded");
       setNotes("");
       await loadAnalytics();
     } catch (err) {
@@ -195,74 +195,87 @@ export default function AnalyticsPage() {
       .slice(0, 10)}.json`;
     link.click();
     URL.revokeObjectURL(url);
-    toast.success("Exported evaluation & productivity report");
+    toast.success("Exported report (JSON)");
   }
 
   return (
     <AppShell
-      title="Analytics & System Evaluation"
-      subtitle="Productivity history, schedule adherence metrics, and Objective 06 usability evaluation"
+      title="Analytics & Evaluation"
+      subtitle="Schedule adherence, workload breakdown, and usability ratings"
+      headerActions={
+        data ? (
+          <button
+            type="button"
+            onClick={handleExportJson}
+            className="inline-flex h-10 items-center gap-1.5 rounded-lg border border-zinc-200 bg-white px-3.5 text-xs sm:text-sm font-medium text-zinc-800 hover:bg-zinc-50 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-600"
+          >
+            <Download className="h-4 w-4 text-orange-600" />
+            <span className="hidden sm:inline">Export JSON</span>
+            <span className="sm:hidden">Export</span>
+          </button>
+        ) : undefined
+      }
     >
       {loading || !data ? (
-        <div className="rounded-2xl border border-slate-200 bg-white p-12 flex items-center justify-center gap-3 text-sm text-slate-500">
-          <Loader2 className="h-5 w-5 animate-spin text-indigo-600" />
+        <div className="rounded-xl border border-zinc-200 bg-white p-12 flex items-center justify-center gap-3 text-sm text-zinc-500">
+          <Loader2 className="h-5 w-5 animate-spin text-orange-600" />
           Computing productivity metrics...
         </div>
       ) : (
         <div className="space-y-6">
-          {/* Header Action */}
-          <div className="flex justify-end">
-            <button
-              type="button"
-              onClick={handleExportJson}
-              className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2 text-xs font-semibold text-slate-800 hover:bg-slate-50 shadow-2xs"
-            >
-              <Download className="h-4 w-4 text-indigo-600" />
-              Export Report (JSON)
-            </button>
-          </div>
-
           {/* KPI Strip */}
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-            <div className="rounded-xl border border-slate-200 bg-white p-5">
-              <p className="text-xs text-slate-500">Task Completion Rate</p>
-              <p className="text-2xl font-semibold text-[#10b981] mt-1">
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+            <div className="rounded-xl border border-zinc-200/90 bg-white p-4 sm:p-5">
+              <p className="text-xs text-zinc-500">Task completion</p>
+              <p className="font-mono text-2xl font-semibold text-emerald-600 mt-1 tabular-nums">
                 {data.summary.completionRate}%
               </p>
-              <p className="text-[11px] text-slate-400 mt-1">
+              <div className="mt-2 h-1.5 w-full rounded-full bg-zinc-100 overflow-hidden">
+                <div
+                  className="h-full rounded-full bg-emerald-500"
+                  style={{ width: `${Math.min(100, data.summary.completionRate)}%` }}
+                />
+              </div>
+              <p className="text-[11px] text-zinc-400 mt-2">
                 {data.summary.completedTasks} of {data.summary.totalTasks} tasks
               </p>
             </div>
 
-            <div className="rounded-xl border border-slate-200 bg-white p-5">
-              <p className="text-xs text-slate-500">Schedule Block Adherence</p>
-              <p className="text-2xl font-semibold text-indigo-600 mt-1">
+            <div className="rounded-xl border border-zinc-200/90 bg-white p-4 sm:p-5">
+              <p className="text-xs text-zinc-500">Schedule adherence</p>
+              <p className="font-mono text-2xl font-semibold text-zinc-950 mt-1 tabular-nums">
                 {data.summary.adherenceRate}%
               </p>
-              <p className="text-[11px] text-slate-400 mt-1">
+              <div className="mt-2 h-1.5 w-full rounded-full bg-zinc-100 overflow-hidden">
+                <div
+                  className="h-full rounded-full bg-orange-500"
+                  style={{ width: `${Math.min(100, data.summary.adherenceRate)}%` }}
+                />
+              </div>
+              <p className="font-mono text-[11px] text-zinc-400 mt-2 tabular-nums">
                 {data.summary.totalCompletedHours}h /{" "}
                 {data.summary.totalPlannedHours}h planned
               </p>
             </div>
 
-            <div className="rounded-xl border border-slate-200 bg-white p-5">
-              <p className="text-xs text-slate-500">Adaptive Realignments</p>
-              <p className="text-2xl font-semibold text-amber-600 mt-1">
+            <div className="rounded-xl border border-zinc-200/90 bg-white p-4 sm:p-5">
+              <p className="text-xs text-zinc-500">Adaptive realignments</p>
+              <p className="font-mono text-2xl font-semibold text-orange-600 mt-1 tabular-nums">
                 {data.summary.totalRealignments}
               </p>
-              <p className="text-[11px] text-slate-400 mt-1">
+              <p className="text-[11px] text-zinc-400 mt-2">
                 Dynamic schedule updates logged
               </p>
             </div>
 
-            <div className="rounded-xl border border-slate-200 bg-white p-5">
-              <p className="text-xs text-slate-500">Avg. Usability / Accuracy</p>
-              <p className="text-2xl font-semibold text-slate-900 mt-1">
+            <div className="rounded-xl border border-zinc-200/90 bg-white p-4 sm:p-5">
+              <p className="text-xs text-zinc-500">Avg. usability / accuracy</p>
+              <p className="font-mono text-2xl font-semibold text-zinc-950 mt-1 tabular-nums">
                 {data.summary.avgEvaluation
                   ? `${data.summary.avgEvaluation.usability} / ${data.summary.avgEvaluation.scheduleAccuracy}`
                   : "N/A"}
               </p>
-              <p className="text-[11px] text-slate-400 mt-1">
+              <p className="text-[11px] text-zinc-400 mt-2">
                 Out of 5.0 ({data.evaluations.length} reviews)
               </p>
             </div>
@@ -270,51 +283,87 @@ export default function AnalyticsPage() {
 
           {/* Charts Grid */}
           <div className="grid gap-6 lg:grid-cols-2">
-            <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-2xs">
-              <h2 className="text-sm font-semibold text-slate-900 mb-1">
-                Daily Planned vs. Completed Hours
-              </h2>
-              <p className="text-xs text-slate-500 mb-4">
-                Tracks scheduled workload alignment across recent days
-              </p>
+            <div className="rounded-xl border border-zinc-200/90 bg-white p-5 sm:p-6">
+              <div className="flex items-start justify-between gap-2 mb-4">
+                <div>
+                  <h2 className="text-sm font-semibold text-zinc-950">
+                    Planned vs. completed hours
+                  </h2>
+                  <p className="text-xs text-zinc-500 mt-0.5">
+                    Daily focus alignment across recent days
+                  </p>
+                </div>
+                <div className="flex items-center gap-3 text-[11px] text-zinc-500 shrink-0">
+                  <span className="inline-flex items-center gap-1.5">
+                    <span className="h-2.5 w-2.5 rounded-sm bg-zinc-900" />
+                    Planned
+                  </span>
+                  <span className="inline-flex items-center gap-1.5">
+                    <span className="h-2.5 w-2.5 rounded-sm bg-orange-600" />
+                    Completed
+                  </span>
+                </div>
+              </div>
               <div className="h-64 w-full">
                 {mounted && data.dailyHours.length > 0 ? (
                   <ResponsiveContainer width="100%" height="100%">
-                    <BarChart data={data.dailyHours}>
-                      <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
-                      <XAxis dataKey="date" tick={{ fontSize: 11 }} />
-                      <YAxis tick={{ fontSize: 11 }} />
-                      <Tooltip />
+                    <BarChart data={data.dailyHours} barGap={4}>
+                      <CartesianGrid
+                        strokeDasharray="3 3"
+                        stroke="#e4e4e7"
+                        vertical={false}
+                      />
+                      <XAxis
+                        dataKey="date"
+                        tick={{ fontSize: 11, fill: "#71717a" }}
+                        axisLine={{ stroke: "#e4e4e7" }}
+                        tickLine={false}
+                      />
+                      <YAxis
+                        tick={{ fontSize: 11, fill: "#71717a" }}
+                        axisLine={false}
+                        tickLine={false}
+                      />
+                      <Tooltip
+                        contentStyle={{
+                          borderRadius: 10,
+                          border: "1px solid #e4e4e7",
+                          fontSize: 12,
+                          boxShadow: "0 4px 12px rgba(0,0,0,0.06)",
+                        }}
+                      />
                       <Bar
                         dataKey="plannedHours"
                         name="Planned Hours"
-                        fill="#6366f1"
+                        fill="#18181b"
                         radius={[4, 4, 0, 0]}
                       />
                       <Bar
                         dataKey="completedHours"
                         name="Completed Hours"
-                        fill="#10b981"
+                        fill="#ea580c"
                         radius={[4, 4, 0, 0]}
                       />
                     </BarChart>
                   </ResponsiveContainer>
                 ) : (
-                  <div className="h-full flex items-center justify-center text-xs text-slate-400">
+                  <div className="h-full flex items-center justify-center text-xs text-zinc-400">
                     Generate and complete schedule blocks to populate daily
-                    hours chart.
+                    hours.
                   </div>
                 )}
               </div>
             </div>
 
-            <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-2xs">
-              <h2 className="text-sm font-semibold text-slate-900 mb-1">
-                Workload Distribution by Category
-              </h2>
-              <p className="text-xs text-slate-500 mb-4">
-                Estimated focus minutes across academic and personal commitments
-              </p>
+            <div className="rounded-xl border border-zinc-200/90 bg-white p-5 sm:p-6">
+              <div className="mb-4">
+                <h2 className="text-sm font-semibold text-zinc-950">
+                  Workload by category
+                </h2>
+                <p className="text-xs text-zinc-500 mt-0.5">
+                  Estimated focus minutes across coursework and personal tasks
+                </p>
+              </div>
               <div className="h-64 w-full">
                 {mounted && data.tasksByCategory.length > 0 ? (
                   <ResponsiveContainer width="100%" height="100%">
@@ -325,10 +374,12 @@ export default function AnalyticsPage() {
                         nameKey="category"
                         cx="50%"
                         cy="50%"
-                        innerRadius={52}
+                        innerRadius={54}
                         outerRadius={88}
                         paddingAngle={3}
-                        label={({ name }) => String(name)}
+                        label={({ name }) =>
+                          String(name).replace("_", " ")
+                        }
                       >
                         {data.tasksByCategory.map((entry, index) => (
                           <Cell
@@ -337,11 +388,18 @@ export default function AnalyticsPage() {
                           />
                         ))}
                       </Pie>
-                      <Tooltip />
+                      <Tooltip
+                        contentStyle={{
+                          borderRadius: 10,
+                          border: "1px solid #e4e4e7",
+                          fontSize: 12,
+                          boxShadow: "0 4px 12px rgba(0,0,0,0.06)",
+                        }}
+                      />
                     </PieChart>
                   </ResponsiveContainer>
                 ) : (
-                  <div className="h-full flex items-center justify-center text-xs text-slate-400">
+                  <div className="h-full flex items-center justify-center text-xs text-zinc-400">
                     No category metrics yet.
                   </div>
                 )}
@@ -349,118 +407,139 @@ export default function AnalyticsPage() {
             </div>
           </div>
 
-          {/* Objective 06 System Evaluation + Logs */}
-          <div className="grid gap-6 lg:grid-cols-12">
+          {/* Objective 06 System Evaluation + Audit Log */}
+          <div className="grid gap-6 lg:grid-cols-12 items-start">
             <form
               onSubmit={handleSubmitEvaluation}
-              className="lg:col-span-5 rounded-2xl border border-slate-200 bg-white p-6 shadow-2xs space-y-4"
+              className="lg:col-span-5 rounded-xl border border-zinc-200/90 bg-white p-5 sm:p-6 space-y-4"
             >
               <div>
-                <h2 className="text-base font-semibold text-slate-900">
-                  System Usability & Accuracy Evaluation
+                <h2 className="text-sm font-semibold text-zinc-950">
+                  System usability & accuracy rating
                 </h2>
-                <p className="text-xs text-slate-500 mt-1">
-                  Capture structured tester ratings for scheduling accuracy,
-                  usability, and adaptive realignment effectiveness (Objective
-                  06).
+                <p className="text-xs text-zinc-500 mt-1 leading-relaxed">
+                  Record structured tester ratings for schedule fit, usability,
+                  and realignment helpfulness.
                 </p>
               </div>
 
               <ScorePicker
-                label="Scheduling Accuracy"
+                label="Scheduling accuracy"
                 value={accuracy}
                 onChange={setAccuracy}
               />
               <ScorePicker
-                label="Interface Usability"
+                label="Interface usability"
                 value={usability}
                 onChange={setUsability}
               />
               <ScorePicker
-                label="Adaptive Realignment Helpfulness"
+                label="Adaptive realignment helpfulness"
                 value={realignmentHelp}
                 onChange={setRealignmentHelp}
               />
 
               <div>
-                <label className="block text-xs font-medium text-slate-700 mb-1">
-                  Reviewer Notes / Observations
+                <label
+                  htmlFor="eval-notes"
+                  className="block text-xs font-medium text-zinc-700 mb-1.5"
+                >
+                  Reviewer notes
                 </label>
                 <textarea
+                  id="eval-notes"
                   rows={3}
                   value={notes}
                   onChange={(e) => setNotes(e.target.value)}
                   placeholder="Observations on timetable fit, clarity of priorities, or mid-day realignment..."
-                  className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none"
+                  className="w-full rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm text-zinc-900 placeholder:text-zinc-400 focus:border-orange-500 focus:outline-none focus:ring-2 focus:ring-orange-500/20"
                 />
               </div>
 
               <button
                 type="submit"
                 disabled={submitting}
-                className="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-[#131729] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[#1e243b] disabled:opacity-60"
+                className="w-full inline-flex h-10 items-center justify-center gap-2 rounded-lg bg-zinc-900 px-4 text-sm font-medium text-white hover:bg-zinc-800 transition-colors cursor-pointer disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-600 focus-visible:ring-offset-1"
               >
                 {submitting ? (
                   <Loader2 className="h-4 w-4 animate-spin" />
                 ) : (
-                  <Send className="h-4 w-4" />
+                  <Send className="h-4 w-4 text-orange-400" />
                 )}
-                Submit Evaluation Rating
+                Submit rating
               </button>
             </form>
 
-            <div className="lg:col-span-7 rounded-2xl border border-slate-200 bg-white p-6 shadow-2xs space-y-4">
-              <h2 className="text-base font-semibold text-slate-900">
-                Recorded Evaluations & Realignment Audit
-              </h2>
+            <div className="lg:col-span-7 rounded-xl border border-zinc-200/90 bg-white p-5 sm:p-6 space-y-5">
+              <div>
+                <h2 className="text-sm font-semibold text-zinc-950 mb-3">
+                  Recorded evaluations
+                </h2>
 
-              <div className="space-y-3">
-                {data.evaluations.map((ev) => (
-                  <div
-                    key={ev.id}
-                    className="rounded-xl border border-slate-200/80 bg-slate-50/70 p-3.5 space-y-1.5"
-                  >
-                    <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-                      <div className="flex flex-wrap items-center gap-2 font-semibold text-slate-800">
-                        <span>Accuracy: {ev.scheduleAccuracyScore}/5</span>
-                        <span>·</span>
-                        <span>Usability: {ev.usabilityScore}/5</span>
-                        <span>·</span>
-                        <span>Realignment: {ev.realignmentHelpfulness}/5</span>
+                {data.evaluations.length === 0 ? (
+                  <p className="text-xs text-zinc-500">
+                    No evaluations recorded yet.
+                  </p>
+                ) : (
+                  <div className="space-y-2.5">
+                    {data.evaluations.map((ev) => (
+                      <div
+                        key={ev.id}
+                        className="rounded-lg border border-zinc-200/80 bg-zinc-50/60 p-3.5 space-y-1.5"
+                      >
+                        <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                          <div className="flex flex-wrap items-center gap-2 font-mono font-medium text-zinc-800 tabular-nums">
+                            <span>Accuracy {ev.scheduleAccuracyScore}/5</span>
+                            <span className="text-zinc-300">|</span>
+                            <span>Usability {ev.usabilityScore}/5</span>
+                            <span className="text-zinc-300">|</span>
+                            <span>Realignment {ev.realignmentHelpfulness}/5</span>
+                          </div>
+                          <span className="font-mono text-[11px] text-zinc-400 tabular-nums">
+                            {new Date(ev.createdAt).toLocaleDateString()}
+                          </span>
+                        </div>
+                        {ev.notes && (
+                          <p className="text-xs text-zinc-600 leading-relaxed">
+                            {ev.notes}
+                          </p>
+                        )}
                       </div>
-                      <span className="text-[11px] text-slate-400">
-                        {new Date(ev.createdAt).toLocaleDateString()}
-                      </span>
-                    </div>
-                    {ev.notes && (
-                      <p className="text-xs text-slate-600">{ev.notes}</p>
-                    )}
+                    ))}
                   </div>
-                ))}
+                )}
               </div>
 
-              <div className="pt-2 border-t border-slate-100">
-                <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-500 mb-2">
-                  Recent Realignment Events
+              <div className="pt-4 border-t border-zinc-100">
+                <h3 className="text-xs font-semibold text-zinc-700 mb-3">
+                  Recent realignment events
                 </h3>
-                <div className="space-y-2 max-h-56 overflow-y-auto">
-                  {data.recentLogs.map((log) => (
-                    <div
-                      key={log.id}
-                      className="rounded-lg border border-slate-200 px-3 py-2 text-xs"
-                    >
-                      <div className="flex items-center justify-between font-medium text-slate-800">
-                        <span className="capitalize text-indigo-700">
-                          {log.triggerEvent.replace("_", " ")}
-                        </span>
-                        <span className="text-[11px] text-slate-400">
-                          {log.scheduleDate}
-                        </span>
+                {data.recentLogs.length === 0 ? (
+                  <p className="text-xs text-zinc-500">
+                    No realignment events logged yet.
+                  </p>
+                ) : (
+                  <div className="space-y-2 max-h-60 overflow-y-auto pr-1">
+                    {data.recentLogs.map((log) => (
+                      <div
+                        key={log.id}
+                        className="rounded-lg border border-zinc-200/80 px-3.5 py-2.5 text-xs"
+                      >
+                        <div className="flex items-center justify-between font-medium text-zinc-800">
+                          <span className="capitalize text-orange-700 font-semibold">
+                            {log.triggerEvent.replace("_", " ")}
+                          </span>
+                          <span className="font-mono text-[11px] text-zinc-400 tabular-nums">
+                            {log.scheduleDate}
+                          </span>
+                        </div>
+                        <p className="text-zinc-600 mt-1 leading-snug">
+                          {log.aiSummary}
+                        </p>
                       </div>
-                      <p className="text-slate-600 mt-0.5">{log.aiSummary}</p>
-                    </div>
-                  ))}
-                </div>
+                    ))}
+                  </div>
+                )}
               </div>
             </div>
           </div>

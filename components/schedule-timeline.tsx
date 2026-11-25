@@ -5,6 +5,7 @@ import {
   Clock,
   Coffee,
   FastForward,
+  Loader2,
   Lock,
   SkipForward,
   Sparkles,
@@ -17,29 +18,49 @@ interface ScheduleTimelineProps {
   onCompleteEarly: (block: ScheduleBlock) => void;
   onDelay: (block: ScheduleBlock, minutes: number) => void;
   onSkip: (block: ScheduleBlock) => void;
+  onGenerate?: () => void;
+  generating?: boolean;
+}
+
+function parseMinutes(hhmm: string): number {
+  const [h, m] = hhmm.split(":").map(Number);
+  if (Number.isNaN(h) || Number.isNaN(m)) return 0;
+  return h * 60 + m;
+}
+
+function formatDuration(startTime: string, endTime: string): string {
+  const mins = Math.max(0, parseMinutes(endTime) - parseMinutes(startTime));
+  if (mins < 60) return `${mins}m`;
+  const h = Math.floor(mins / 60);
+  const rem = mins % 60;
+  return rem === 0 ? `${h}h` : `${h}h ${rem}m`;
 }
 
 function getPriorityStyle(priority: ScheduleBlock["priority"]) {
   switch (priority) {
     case "critical":
       return {
-        border: "border-l-[#ef4444]",
-        badge: "bg-red-50 text-red-700 border-red-200",
+        railDot: "bg-red-500 ring-red-100",
+        accent: "border-l-red-500",
+        badge: "bg-red-50 text-red-700 border-red-200/80",
       };
     case "high":
       return {
-        border: "border-l-[#f59e0b]",
-        badge: "bg-amber-50 text-amber-800 border-amber-200",
+        railDot: "bg-amber-500 ring-amber-100",
+        accent: "border-l-amber-500",
+        badge: "bg-amber-50 text-amber-800 border-amber-200/80",
       };
     case "medium":
       return {
-        border: "border-l-indigo-500",
-        badge: "bg-indigo-50 text-indigo-700 border-indigo-200",
+        railDot: "bg-orange-500 ring-orange-100",
+        accent: "border-l-orange-500",
+        badge: "bg-orange-50 text-orange-800 border-orange-200/80",
       };
     default:
       return {
-        border: "border-l-emerald-500",
-        badge: "bg-emerald-50 text-emerald-700 border-emerald-200",
+        railDot: "bg-teal-500 ring-teal-100",
+        accent: "border-l-teal-500",
+        badge: "bg-teal-50 text-teal-800 border-teal-200/80",
       };
   }
 }
@@ -50,72 +71,126 @@ export function ScheduleTimeline({
   onCompleteEarly,
   onDelay,
   onSkip,
+  onGenerate,
+  generating = false,
 }: ScheduleTimelineProps) {
   if (blocks.length === 0) {
     return (
-      <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-10 text-center">
-        <Clock className="h-10 w-10 text-slate-400 mx-auto mb-3" />
-        <h3 className="text-base font-semibold text-slate-900">
-          No schedule blocks generated for this date
+      <div className="rounded-xl border border-dashed border-zinc-300 bg-white px-6 py-14 text-center">
+        <div className="mx-auto mb-3.5 flex h-11 w-11 items-center justify-center rounded-full bg-zinc-100 text-zinc-500">
+          <Clock className="h-5 w-5" />
+        </div>
+        <h3 className="text-base font-semibold text-zinc-900">
+          No schedule blocks for this day yet
         </h3>
-        <p className="mt-1 text-sm text-slate-500 max-w-md mx-auto">
-          Click Generate AI Schedule above to score your pending tasks and align
-          them into open time windows around your fixed routine.
+        <p className="mt-1.5 text-sm text-zinc-500 max-w-md mx-auto leading-relaxed">
+          AlignAI will score your pending tasks by urgency and pack focus blocks
+          around your fixed lectures and routine.
         </p>
+        {onGenerate && (
+          <button
+            type="button"
+            disabled={generating}
+            onClick={onGenerate}
+            className="mt-5 inline-flex items-center gap-2 rounded-lg bg-zinc-900 px-4 py-2.5 text-sm font-medium text-white hover:bg-zinc-800 transition-colors cursor-pointer disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-600 focus-visible:ring-offset-2"
+          >
+            {generating ? (
+              <Loader2 className="h-4 w-4 animate-spin" />
+            ) : (
+              <Sparkles className="h-4 w-4 text-orange-400" />
+            )}
+            Generate AI schedule
+          </button>
+        )}
       </div>
     );
   }
 
   return (
-    <div className="space-y-3">
-      {blocks.map((block) => {
+    <div className="relative">
+      {blocks.map((block, index) => {
         const isBusy = busyActionId === block.id;
+        const isLast = index === blocks.length - 1;
+        const duration = formatDuration(block.startTime, block.endTime);
 
         if (block.blockType === "break") {
           return (
-            <div
-              key={block.id}
-              className="flex items-center justify-between rounded-xl border border-slate-200/80 bg-slate-50 px-4 py-2.5 text-xs text-slate-600"
-            >
-              <div className="flex items-center gap-3">
-                <span className="font-mono font-medium text-slate-500 w-28 shrink-0">
-                  {block.startTime} - {block.endTime}
-                </span>
-                <Coffee className="h-3.5 w-3.5 text-slate-400" />
-                <span className="font-medium text-slate-700">
-                  {block.title}
+            <div key={block.id} className="grid grid-cols-[64px_20px_1fr] sm:grid-cols-[76px_24px_1fr] gap-2 sm:gap-3">
+              {/* Time Column */}
+              <div className="pt-2 text-right pr-1">
+                <span className="font-mono text-[11px] text-zinc-400 tabular-nums">
+                  {block.startTime}
                 </span>
               </div>
-              <span className="text-[11px] text-slate-400">
-                Transition Buffer
-              </span>
+
+              {/* Timeline Spine */}
+              <div className="relative flex flex-col items-center">
+                <span className="mt-3 h-1.5 w-1.5 rounded-full bg-zinc-300 shrink-0 z-10" />
+                {!isLast && (
+                  <span className="w-px flex-1 bg-zinc-200/90 mt-1" />
+                )}
+              </div>
+
+              {/* Break Pill Row */}
+              <div className="pb-2.5 pt-0.5">
+                <div className="flex items-center justify-between gap-2 rounded-lg border border-dashed border-zinc-200/90 bg-zinc-50/70 px-3.5 py-2 text-xs text-zinc-500">
+                  <div className="flex items-center gap-2 min-w-0">
+                    <Coffee className="h-3.5 w-3.5 text-zinc-400 shrink-0" />
+                    <span className="font-medium text-zinc-600 truncate">
+                      {block.title}
+                    </span>
+                  </div>
+                  <span className="font-mono text-[11px] text-zinc-400 tabular-nums shrink-0">
+                    {duration}
+                  </span>
+                </div>
+              </div>
             </div>
           );
         }
 
         if (block.blockType === "fixed") {
           return (
-            <div
-              key={block.id}
-              className="rounded-xl border border-slate-200 bg-[#131729] text-slate-100 px-4 py-3.5 flex flex-wrap items-center justify-between gap-3"
-            >
-              <div className="flex items-center gap-3 min-w-0">
-                <span className="font-mono text-xs font-medium text-slate-300 w-28 shrink-0">
-                  {block.startTime} - {block.endTime}
+            <div key={block.id} className="grid grid-cols-[64px_20px_1fr] sm:grid-cols-[76px_24px_1fr] gap-2 sm:gap-3">
+              {/* Time Column */}
+              <div className="pt-3 text-right pr-1 leading-tight">
+                <span className="font-mono text-xs font-medium text-zinc-600 tabular-nums block">
+                  {block.startTime}
                 </span>
-                <Lock className="h-4 w-4 text-amber-400 shrink-0" />
-                <div className="min-w-0">
-                  <p className="text-sm font-semibold text-white truncate">
-                    {block.title}
-                  </p>
-                  <p className="text-[11px] text-slate-400 capitalize">
-                    Fixed {block.category} commitment
-                  </p>
+                <span className="font-mono text-[11px] text-zinc-400 tabular-nums block mt-0.5">
+                  {block.endTime}
+                </span>
+              </div>
+
+              {/* Timeline Spine */}
+              <div className="relative flex flex-col items-center">
+                <span className="mt-4 h-2.5 w-2.5 rounded-sm bg-zinc-400 ring-4 ring-zinc-100 shrink-0 z-10" />
+                {!isLast && (
+                  <span className="w-px flex-1 bg-zinc-200/90 mt-1" />
+                )}
+              </div>
+
+              {/* Fixed Anchor Card */}
+              <div className="pb-3">
+                <div className="rounded-xl border border-zinc-200/90 bg-zinc-100/80 px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+                  <div className="flex items-center gap-3 min-w-0">
+                    <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-white border border-zinc-200/80 text-zinc-500 shrink-0">
+                      <Lock className="h-3.5 w-3.5" />
+                    </div>
+                    <div className="min-w-0">
+                      <p className="text-sm font-semibold text-zinc-800 truncate">
+                        {block.title}
+                      </p>
+                      <p className="text-xs text-zinc-500 capitalize">
+                        Fixed {block.category} · {duration}
+                      </p>
+                    </div>
+                  </div>
+                  <span className="rounded-md bg-white border border-zinc-200/80 px-2.5 py-1 text-[11px] font-medium text-zinc-600 shrink-0">
+                    Locked anchor
+                  </span>
                 </div>
               </div>
-              <span className="rounded-full bg-white/10 px-2.5 py-0.5 text-[11px] font-medium text-slate-200">
-                Locked Anchor
-              </span>
             </div>
           );
         }
@@ -125,107 +200,146 @@ export function ScheduleTimeline({
         const isSkipped = block.status === "skipped";
 
         return (
-          <div
-            key={block.id}
-            className={`rounded-xl border border-slate-200 border-l-4 ${
-              pStyle.border
-            } bg-white p-4 shadow-xs transition-all ${
-              isCompleted ? "opacity-75 bg-emerald-50/30" : ""
-            } ${isSkipped ? "opacity-55" : ""}`}
-          >
-            <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
-              <div className="flex items-start gap-3 min-w-0">
-                <span className="font-mono text-xs font-semibold text-slate-600 bg-slate-100 rounded-md px-2 py-1 shrink-0 mt-0.5">
-                  {block.startTime} - {block.endTime}
-                </span>
-                <div className="min-w-0 space-y-1">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <h3
-                      className={`text-sm font-semibold text-slate-900 ${
-                        isCompleted ? "line-through text-slate-500" : ""
-                      }`}
-                    >
-                      {block.title}
-                    </h3>
-                    {block.aiPriorityScore !== null && (
-                      <span className="inline-flex items-center gap-1 rounded-full bg-indigo-50 border border-indigo-200 px-2 py-0.5 text-[11px] font-semibold text-indigo-700">
-                        <Sparkles className="h-3 w-3" />
-                        AI {Math.round(block.aiPriorityScore)}
-                      </span>
-                    )}
-                    {block.priority && (
-                      <span
-                        className={`rounded-full border px-2 py-0.5 text-[11px] font-medium capitalize ${pStyle.badge}`}
+          <div key={block.id} className="grid grid-cols-[64px_20px_1fr] sm:grid-cols-[76px_24px_1fr] gap-2 sm:gap-3">
+            {/* Time Column */}
+            <div className="pt-3.5 text-right pr-1 leading-tight">
+              <span className="font-mono text-xs font-semibold text-zinc-900 tabular-nums block">
+                {block.startTime}
+              </span>
+              <span className="font-mono text-[11px] text-zinc-400 tabular-nums block mt-0.5">
+                {block.endTime}
+              </span>
+              <span className="font-mono text-[10px] text-zinc-400 tabular-nums block mt-1">
+                {duration}
+              </span>
+            </div>
+
+            {/* Timeline Spine */}
+            <div className="relative flex flex-col items-center">
+              <span
+                className={`mt-4 h-2.5 w-2.5 rounded-full ring-4 shrink-0 z-10 ${
+                  isCompleted
+                    ? "bg-emerald-500 ring-emerald-100"
+                    : isSkipped
+                      ? "bg-zinc-300 ring-zinc-100"
+                      : pStyle.railDot
+                }`}
+              />
+              {!isLast && <span className="w-px flex-1 bg-zinc-200/90 mt-1" />}
+            </div>
+
+            {/* Task Focus Block Card */}
+            <div className="pb-3.5">
+              <div
+                className={`rounded-xl border border-zinc-200/90 border-l-[3px] ${
+                  isCompleted
+                    ? "border-l-emerald-500 bg-emerald-50/25 opacity-80"
+                    : isSkipped
+                      ? "border-l-zinc-300 bg-zinc-50/70 opacity-65"
+                      : `${pStyle.accent} bg-white hover:border-zinc-300`
+                } p-4 transition-colors`}
+              >
+                <div className="flex flex-col xl:flex-row xl:items-start justify-between gap-3">
+                  <div className="min-w-0 space-y-1.5 flex-1">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <h3
+                        className={`text-sm font-semibold leading-snug ${
+                          isCompleted
+                            ? "line-through text-zinc-500"
+                            : "text-zinc-950"
+                        }`}
                       >
-                        {block.priority}
+                        {block.title}
+                      </h3>
+
+                      {block.aiPriorityScore !== null && (
+                        <span className="inline-flex items-center gap-1 rounded-md bg-zinc-900 px-2 py-0.5 font-mono text-[11px] font-medium text-white tabular-nums">
+                          <Sparkles className="h-3 w-3 text-orange-400" />
+                          {Math.round(block.aiPriorityScore)}
+                        </span>
+                      )}
+
+                      {block.priority && (
+                        <span
+                          className={`rounded-md border px-2 py-0.5 text-[11px] font-medium capitalize ${pStyle.badge}`}
+                        >
+                          {block.priority}
+                        </span>
+                      )}
+
+                      <span className="rounded-md bg-zinc-100 px-2 py-0.5 text-[11px] font-medium text-zinc-600 capitalize">
+                        {block.category.replace("_", " ")}
                       </span>
+                    </div>
+
+                    {block.aiRationale && (
+                      <p className="text-xs text-zinc-600 leading-relaxed max-w-[68ch]">
+                        {block.aiRationale}
+                      </p>
                     )}
-                    <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] text-slate-600 capitalize">
-                      {block.category.replace("_", " ")}
-                    </span>
                   </div>
 
-                  {block.aiRationale && (
-                    <p className="text-xs text-slate-600 leading-relaxed">
-                      {block.aiRationale}
-                    </p>
+                  {/* Action Controls */}
+                  {!isCompleted && !isSkipped ? (
+                    <div className="flex flex-wrap items-center gap-1.5 shrink-0 pt-0.5">
+                      <button
+                        type="button"
+                        disabled={isBusy}
+                        onClick={() => onCompleteEarly(block)}
+                        className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-emerald-50 border border-emerald-200/90 px-2.5 text-xs font-medium text-emerald-800 hover:bg-emerald-100 transition-colors cursor-pointer disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600"
+                        title="Mark completed and optimize remaining day"
+                      >
+                        {isBusy ? (
+                          <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                        ) : (
+                          <CheckCircle2 className="h-3.5 w-3.5" />
+                        )}
+                        Done
+                      </button>
+                      <button
+                        type="button"
+                        disabled={isBusy}
+                        onClick={() => onDelay(block, 30)}
+                        className="inline-flex h-8 items-center gap-1 rounded-lg bg-white border border-zinc-200 px-2.5 text-xs font-medium text-zinc-700 hover:bg-amber-50 hover:border-amber-200 hover:text-amber-900 transition-colors cursor-pointer disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-600"
+                        title="Delay by 30 minutes and realign"
+                      >
+                        <FastForward className="h-3.5 w-3.5" />
+                        +30m
+                      </button>
+                      <button
+                        type="button"
+                        disabled={isBusy}
+                        onClick={() => onDelay(block, 60)}
+                        className="inline-flex h-8 items-center rounded-lg bg-white border border-zinc-200 px-2.5 text-xs font-medium text-zinc-700 hover:bg-amber-50 hover:border-amber-200 hover:text-amber-900 transition-colors cursor-pointer disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-600"
+                        title="Delay by 1 hour and realign"
+                      >
+                        +1h
+                      </button>
+                      <button
+                        type="button"
+                        disabled={isBusy}
+                        onClick={() => onSkip(block)}
+                        className="inline-flex h-8 items-center gap-1 rounded-lg bg-white border border-zinc-200 px-2.5 text-xs font-medium text-zinc-500 hover:bg-zinc-100 hover:text-zinc-900 transition-colors cursor-pointer disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-600"
+                        title="Skip this block and realign"
+                      >
+                        <SkipForward className="h-3.5 w-3.5" />
+                        Skip
+                      </button>
+                    </div>
+                  ) : (
+                    <span
+                      className={`inline-flex items-center gap-1 rounded-md px-2.5 py-1 text-xs font-medium capitalize shrink-0 ${
+                        isCompleted
+                          ? "bg-emerald-100/80 text-emerald-800"
+                          : "bg-zinc-200/80 text-zinc-700"
+                      }`}
+                    >
+                      {isCompleted && <CheckCircle2 className="h-3.5 w-3.5" />}
+                      {block.status}
+                    </span>
                   )}
                 </div>
               </div>
-
-              {!isCompleted && !isSkipped ? (
-                <div className="flex flex-wrap items-center gap-1.5 shrink-0">
-                  <button
-                    type="button"
-                    disabled={isBusy}
-                    onClick={() => onCompleteEarly(block)}
-                    className="inline-flex items-center gap-1 rounded-lg bg-emerald-50 border border-emerald-200 px-2.5 py-1.5 text-xs font-medium text-emerald-700 hover:bg-emerald-100 transition-colors disabled:opacity-50"
-                    title="Mark completed and optimize remaining day"
-                  >
-                    <CheckCircle2 className="h-3.5 w-3.5" />
-                    Done
-                  </button>
-                  <button
-                    type="button"
-                    disabled={isBusy}
-                    onClick={() => onDelay(block, 30)}
-                    className="inline-flex items-center gap-1 rounded-lg bg-amber-50 border border-amber-200 px-2.5 py-1.5 text-xs font-medium text-amber-800 hover:bg-amber-100 transition-colors disabled:opacity-50"
-                    title="Delay by 30 minutes and realign"
-                  >
-                    <FastForward className="h-3.5 w-3.5" />
-                    +30m
-                  </button>
-                  <button
-                    type="button"
-                    disabled={isBusy}
-                    onClick={() => onDelay(block, 60)}
-                    className="inline-flex items-center gap-1 rounded-lg bg-amber-50 border border-amber-200 px-2.5 py-1.5 text-xs font-medium text-amber-800 hover:bg-amber-100 transition-colors disabled:opacity-50"
-                    title="Delay by 1 hour and realign"
-                  >
-                    +1h
-                  </button>
-                  <button
-                    type="button"
-                    disabled={isBusy}
-                    onClick={() => onSkip(block)}
-                    className="inline-flex items-center gap-1 rounded-lg bg-slate-100 border border-slate-200 px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-200 transition-colors disabled:opacity-50"
-                    title="Skip this block and realign"
-                  >
-                    <SkipForward className="h-3.5 w-3.5" />
-                    Skip
-                  </button>
-                </div>
-              ) : (
-                <span
-                  className={`rounded-full px-2.5 py-1 text-[11px] font-semibold capitalize shrink-0 ${
-                    isCompleted
-                      ? "bg-emerald-100 text-emerald-800"
-                      : "bg-slate-200 text-slate-700"
-                  }`}
-                >
-                  {block.status}
-                </span>
-              )}
             </div>
           </div>
         );
