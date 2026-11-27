@@ -30,6 +30,33 @@
   --color-foreground: var(--foreground);
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
+  --font-display: var(--font-display);
+  --font-body: var(--font-body);
+  --font-hand: var(--font-hand);
+
+  /* Paper & Ink Design System Tokens */
+  --color-paper: #FBF6E9;
+  --color-paper-deep: #F3EBD6;
+  --color-desk: #F1E9D3;
+  --color-board: #E6D6B2;
+  --color-ink: #1E2B4A;
+  --color-ink-soft: #4A5775;
+  --color-pen: #C23B4A;
+  --color-ledger-green: #2F6F4E;
+  --color-rule: #BFD6E4;
+  --color-margin: #E4868A;
+  --color-kraft: #C8A87C;
+  --color-sticky-butter: #FFE680;
+  --color-sticky-rose: #FFC2CF;
+  --color-sticky-mint: #BDEBCB;
+  --color-sticky-sky: #BFE0FA;
+
+  --shadow-sheet: 0 1px 0 #E6DCC0, 0 8px 18px -8px rgba(60, 45, 20, 0.35);
+  --shadow-sticky: 0 1px 1px rgba(60, 45, 20, 0.25), 6px 10px 14px -8px rgba(60, 45, 20, 0.45);
+}
+
+:root {
+  --line: 32px;
 }
 
 html {
@@ -116,9 +143,118 @@ body {
   background: transparent;
 }
 ::-webkit-scrollbar-thumb {
-  background: #cbd5e1;
+  background: #c8b89a;
   border-radius: 9999px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: #94a3b8;
+  background: #9f8b6a;
+}
+
+/* ============================================================
+   Paper & Ink Design System Utilities (Dashboard Areas)
+   ============================================================ */
+
+.grain {
+  position: relative;
+}
+
+.grain::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  mix-blend-mode: multiply;
+  opacity: 0.42;
+  border-radius: inherit;
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='220' height='220'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .45 0 0 0 0 .33 0 0 0 0 .2 0 0 0 .9 -.35'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+}
+
+/* Warm wooden study desk with faint dot grid */
+.store-bg {
+  position: relative;
+  isolation: isolate;
+  background-color: #F1E9D3;
+  background-image: radial-gradient(rgba(30, 43, 74, 0.1) 1px, transparent 1.3px);
+  background-size: 24px 24px;
+}
+
+/* Exercise book horizontal cyan rules (32px rhythm) */
+.ruled {
+  background-image: repeating-linear-gradient(
+    to bottom,
+    transparent 0,
+    transparent calc(var(--line) - 1px),
+    var(--color-rule) calc(var(--line) - 1px),
+    var(--color-rule) var(--line)
+  );
+  background-position: 0 12px;
+}
+
+/* Exercise book vertical double red margin line */
+.margin-line {
+  position: relative;
+}
+
+.margin-line::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 3.75rem;
+  width: 4px;
+  border-left: 1px solid var(--color-margin);
+  border-right: 1px solid rgba(228, 134, 138, 0.55);
+  pointer-events: none;
+  z-index: 1;
+}
+
+@media (min-width: 640px) {
+  .margin-line::before {
+    left: 4.5rem;
+  }
+}
+
+.scribble {
+  text-decoration: underline wavy var(--color-pen);
+  text-underline-offset: 6px;
+}
+
+.paper-wobble {
+  filter: url(#paper-wobble);
+}
+
+/* Custom offset-fill SVG icon micro-motion */
+.paper-icon {
+  overflow: visible;
+}
+
+.paper-icon .icon-line {
+  transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.group:hover .paper-icon .icon-line,
+button:hover .paper-icon .icon-line,
+a:hover .paper-icon .icon-line {
+  transform: rotate(-4deg) scale(1.03);
+}
+
+/* Hand-drawn checkmark draw-on */
+.paper-check-draw {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation: ats-draw-stroke 0.45s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .paper-check-draw {
+    animation: none;
+    stroke-dashoffset: 0;
+  }
+  .group:hover .paper-icon .icon-line,
+  button:hover .paper-icon .icon-line,
+  a:hover .paper-icon .icon-line {
+    transform: none;
+  }
 }

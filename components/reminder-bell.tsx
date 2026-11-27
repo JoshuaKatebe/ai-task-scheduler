@@ -1,8 +1,9 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
-import { Bell, BellRing, Check, CheckCheck, Clock, X } from "lucide-react";
+import { Check, CheckCheck, Clock, X } from "lucide-react";
 import { toast } from "sonner";
+import { DeskBellIcon } from "@/components/paper/paper-icons";
 import type { Reminder } from "@/lib/types";
 
 const emptySubscribe = () => () => {};
@@ -166,19 +167,15 @@ export function ReminderBell() {
             ? `Reminders, ${unreadCount} unread`
             : "Open reminders"
         }
-        className={`relative inline-flex h-10 w-10 items-center justify-center rounded-lg border transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-600 focus-visible:ring-offset-1 ${
+        className={`relative inline-flex h-10 w-10 items-center justify-center border transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pen focus-visible:ring-offset-1 ${
           open
-            ? "border-zinc-300 bg-zinc-100 text-zinc-900"
-            : "border-zinc-200 bg-white text-zinc-600 hover:bg-zinc-50 hover:text-zinc-900"
+            ? "border-ink/40 bg-paper-deep text-ink shadow-sheet"
+            : "border-ink/25 bg-paper text-ink hover:bg-paper-deep shadow-[0_1px_0_#E6DCC0]"
         }`}
       >
-        {unreadCount > 0 ? (
-          <BellRing className="h-4 w-4 text-orange-600" />
-        ) : (
-          <Bell className="h-4 w-4" />
-        )}
+        <DeskBellIcon active={unreadCount > 0} className="h-5 w-5" />
         {unreadCount > 0 && (
-          <span className="absolute -right-1 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-orange-600 px-1 font-mono text-[10px] font-semibold text-white ring-2 ring-white">
+          <span className="absolute -right-1.5 -top-1.5 flex h-5 min-w-5 items-center justify-center bg-pen px-1 font-mono text-[10px] font-bold text-paper border border-paper shadow-sm -rotate-3">
             {unreadCount > 9 ? "9+" : unreadCount}
           </span>
         )}
@@ -188,16 +185,16 @@ export function ReminderBell() {
         <div
           role="dialog"
           aria-label="Reminders and deadlines"
-          className="absolute right-0 mt-2 w-80 sm:w-96 rounded-xl border border-zinc-200 bg-white shadow-lg shadow-zinc-950/8 z-50 overflow-hidden"
+          className="absolute right-0 mt-2.5 w-80 sm:w-96 bg-paper border-2 border-dashed border-ink/35 shadow-sticky grain z-50 overflow-hidden"
         >
-          <div className="flex items-center justify-between border-b border-zinc-100 px-4 py-3 bg-zinc-50/80">
+          <div className="flex items-center justify-between border-b border-ink/15 px-4 py-3 bg-paper-deep/80">
             <div>
-              <h3 className="text-sm font-semibold text-zinc-900">
-                Reminders
+              <h3 className="font-display text-sm text-ink">
+                Desk Reminders
               </h3>
-              <p className="text-xs text-zinc-500">
+              <p className="font-hand text-sm text-ink-soft leading-none mt-0.5">
                 {unreadCount === 0
-                  ? "All caught up"
+                  ? "All caught up!"
                   : `${unreadCount} unread alert${unreadCount === 1 ? "" : "s"}`}
               </p>
             </div>
@@ -206,7 +203,7 @@ export function ReminderBell() {
                 <button
                   type="button"
                   onClick={handleEnableNotifications}
-                  className="rounded-md border border-orange-200 bg-orange-50 px-2.5 py-1 text-xs font-medium text-orange-700 hover:bg-orange-100 transition-colors cursor-pointer"
+                  className="border border-pen/40 bg-sticky-butter/70 px-2.5 py-1 text-xs font-medium text-ink hover:bg-sticky-butter transition-colors cursor-pointer"
                 >
                   Enable alerts
                 </button>
@@ -215,7 +212,7 @@ export function ReminderBell() {
                 <button
                   type="button"
                   onClick={handleMarkAllRead}
-                  className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs font-medium text-zinc-600 hover:bg-zinc-200/60 hover:text-zinc-900 transition-colors cursor-pointer"
+                  className="inline-flex items-center gap-1 px-2 py-1 text-xs font-medium text-ink-soft hover:bg-paper hover:text-ink transition-colors cursor-pointer"
                 >
                   <CheckCheck className="h-3.5 w-3.5" />
                   Clear
@@ -225,21 +222,21 @@ export function ReminderBell() {
                 type="button"
                 onClick={() => setOpen(false)}
                 aria-label="Close reminders"
-                className="rounded-md p-1 text-zinc-400 hover:bg-zinc-200/60 hover:text-zinc-700 transition-colors cursor-pointer"
+                className="p-1 text-ink-soft hover:bg-paper hover:text-ink transition-colors cursor-pointer"
               >
                 <X className="h-4 w-4" />
               </button>
             </div>
           </div>
 
-          <div className="max-h-80 overflow-y-auto divide-y divide-zinc-100">
+          <div className="max-h-80 overflow-y-auto divide-y divide-rule/70">
             {reminders.length === 0 ? (
               <div className="px-6 py-8 text-center">
-                <Bell className="h-5 w-5 text-zinc-300 mx-auto mb-2" />
-                <p className="text-xs font-medium text-zinc-700">
-                  No reminders scheduled
+                <DeskBellIcon className="h-6 w-6 text-ink-soft/60 mx-auto mb-2" />
+                <p className="font-display text-sm text-ink">
+                  No reminders pinned
                 </p>
-                <p className="text-xs text-zinc-500 mt-1">
+                <p className="font-body text-xs text-ink-soft mt-1">
                   Generate a daily schedule to create focus and deadline alerts.
                 </p>
               </div>
@@ -249,25 +246,27 @@ export function ReminderBell() {
                   key={rem.id}
                   className={`px-4 py-3 flex items-start gap-3 transition-colors ${
                     rem.isRead
-                      ? "bg-white opacity-60"
-                      : "bg-orange-50/35 hover:bg-orange-50/60"
+                      ? "bg-paper opacity-60"
+                      : rem.type === "deadline_approaching"
+                        ? "bg-sticky-rose/35 hover:bg-sticky-rose/50"
+                        : "bg-sticky-butter/35 hover:bg-sticky-butter/55"
                   }`}
                 >
                   <Clock
                     className={`h-4 w-4 shrink-0 mt-0.5 ${
                       rem.type === "deadline_approaching"
-                        ? "text-red-600"
-                        : "text-orange-600"
+                        ? "text-pen"
+                        : "text-ink"
                     }`}
                   />
                   <div className="flex-1 min-w-0">
-                    <p className="text-xs font-semibold text-zinc-900 truncate">
+                    <p className="font-display text-xs text-ink truncate">
                       {rem.title}
                     </p>
-                    <p className="text-xs text-zinc-600 mt-0.5 leading-snug">
+                    <p className="font-body text-xs text-ink-soft mt-0.5 leading-snug">
                       {rem.message}
                     </p>
-                    <p className="font-mono text-[11px] text-zinc-400 mt-1 tabular-nums">
+                    <p className="font-mono text-[11px] text-ink-soft/80 mt-1 tabular-nums">
                       {new Date(rem.remindAt).toLocaleString([], {
                         month: "short",
                         day: "numeric",
@@ -280,7 +279,7 @@ export function ReminderBell() {
                     <button
                       type="button"
                       onClick={() => handleMarkRead(rem.id)}
-                      className="rounded-md p-1.5 text-zinc-400 hover:bg-zinc-200/70 hover:text-zinc-800 transition-colors cursor-pointer"
+                      className="p-1.5 border border-ink/15 bg-paper text-ink-soft hover:bg-sticky-mint hover:text-ink transition-colors cursor-pointer"
                       aria-label="Mark reminder as read"
                       title="Mark as read"
                     >

@@ -13,9 +13,18 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
-import { Download, Loader2, Send, Star } from "lucide-react";
+import { Download, Loader2, Send } from "lucide-react";
 import { toast } from "sonner";
 import { AppShell } from "@/components/app-shell";
+import {
+  NotebookPage,
+  paperBtn,
+  paperInput,
+  primaryBtn,
+  Slip,
+  StampBadge,
+  StickyNote,
+} from "@/components/paper/paper-primitives";
 import type { EvaluationResponse, RealignmentLog } from "@/lib/types";
 
 interface AnalyticsData {
@@ -53,7 +62,8 @@ interface AnalyticsData {
   recentLogs: RealignmentLog[];
 }
 
-const CHART_COLORS = ["#ea580c", "#18181b", "#0d9488", "#d97706", "#52525b"];
+/* Paper & Ink archival chart palette */
+const CHART_COLORS = ["#1E2B4A", "#C23B4A", "#2F6F4E", "#C8A87C", "#4A5775"];
 
 function ScorePicker({
   label,
@@ -67,8 +77,8 @@ function ScorePicker({
   return (
     <div className="space-y-1.5">
       <div className="flex items-center justify-between">
-        <span className="text-xs font-medium text-zinc-700">{label}</span>
-        <span className="font-mono text-xs font-semibold text-orange-600 tabular-nums">
+        <span className="font-display text-xs text-ink">{label}</span>
+        <span className="font-mono text-xs font-semibold text-pen tabular-nums">
           {value} / 5
         </span>
       </div>
@@ -78,17 +88,15 @@ function ScorePicker({
             key={n}
             type="button"
             onClick={() => onChange(n)}
-            className={`flex-1 rounded-lg border py-2 text-xs font-semibold transition-colors inline-flex items-center justify-center gap-1 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-600 ${
+            className={`flex-1 border py-1.5 font-display text-xs transition-colors inline-flex items-center justify-center gap-1 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pen ${
               n <= value
-                ? "border-orange-500/80 bg-orange-50 text-orange-800"
-                : "border-zinc-200 bg-white text-zinc-500 hover:bg-zinc-50 hover:text-zinc-800"
+                ? "border-pen/60 bg-sticky-butter/85 text-ink shadow-[0_1px_0_#E6DCC0]"
+                : "border-ink/20 bg-paper text-ink-soft hover:bg-paper-deep hover:text-ink"
             }`}
           >
-            <Star
-              className={`h-3 w-3 ${
-                n <= value ? "fill-orange-500 text-orange-500" : ""
-              }`}
-            />
+            <span className={n <= value ? "text-pen" : "text-ink-soft/45"}>
+              {n <= value ? "★" : "☆"}
+            </span>
             {n}
           </button>
         ))}
@@ -201,15 +209,15 @@ export default function AnalyticsPage() {
   return (
     <AppShell
       title="Analytics & Evaluation"
-      subtitle="Schedule adherence, workload breakdown, and usability ratings"
+      subtitle="Schedule adherence ledger, workload breakdown, and usability ratings"
       headerActions={
         data ? (
           <button
             type="button"
             onClick={handleExportJson}
-            className="inline-flex h-10 items-center gap-1.5 rounded-lg border border-zinc-200 bg-white px-3.5 text-xs sm:text-sm font-medium text-zinc-800 hover:bg-zinc-50 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-600"
+            className={`${paperBtn} h-10 text-xs sm:text-sm`}
           >
-            <Download className="h-4 w-4 text-orange-600" />
+            <Download className="h-4 w-4 text-pen" />
             <span className="hidden sm:inline">Export JSON</span>
             <span className="sm:hidden">Export</span>
           </button>
@@ -217,89 +225,109 @@ export default function AnalyticsPage() {
       }
     >
       {loading || !data ? (
-        <div className="rounded-xl border border-zinc-200 bg-white p-12 flex items-center justify-center gap-3 text-sm text-zinc-500">
-          <Loader2 className="h-5 w-5 animate-spin text-orange-600" />
-          Computing productivity metrics...
-        </div>
+        <NotebookPage>
+          <div className="py-12 flex items-center justify-center gap-3 font-body text-sm text-ink-soft">
+            <Loader2 className="h-5 w-5 animate-spin text-pen" />
+            Computing productivity ledger...
+          </div>
+        </NotebookPage>
       ) : (
-        <div className="space-y-6">
-          {/* KPI Strip */}
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-            <div className="rounded-xl border border-zinc-200/90 bg-white p-4 sm:p-5">
-              <p className="text-xs text-zinc-500">Task completion</p>
-              <p className="font-mono text-2xl font-semibold text-emerald-600 mt-1 tabular-nums">
+        <div className="space-y-7">
+          {/* KPI Strip — Four Pinned Post-it Notes */}
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 pt-1">
+            <StickyNote tone="mint" tilt={-1} className="p-4 sm:p-5">
+              <p className="font-hand text-base text-ink/85 leading-none">
+                Task completion
+              </p>
+              <p className="font-display text-2xl text-ledger-green mt-1.5 tabular-nums">
                 {data.summary.completionRate}%
               </p>
-              <div className="mt-2 h-1.5 w-full rounded-full bg-zinc-100 overflow-hidden">
+              <div className="mt-2 h-2 w-full bg-paper/75 border border-ink/20 overflow-hidden">
                 <div
-                  className="h-full rounded-full bg-emerald-500"
-                  style={{ width: `${Math.min(100, data.summary.completionRate)}%` }}
+                  className="h-full bg-ledger-green"
+                  style={{
+                    width: `${Math.min(100, data.summary.completionRate)}%`,
+                  }}
                 />
               </div>
-              <p className="text-[11px] text-zinc-400 mt-2">
+              <p className="font-body text-xs text-ink-soft mt-2">
                 {data.summary.completedTasks} of {data.summary.totalTasks} tasks
               </p>
-            </div>
+            </StickyNote>
 
-            <div className="rounded-xl border border-zinc-200/90 bg-white p-4 sm:p-5">
-              <p className="text-xs text-zinc-500">Schedule adherence</p>
-              <p className="font-mono text-2xl font-semibold text-zinc-950 mt-1 tabular-nums">
+            <StickyNote tone="butter" tilt={0.8} className="p-4 sm:p-5">
+              <p className="font-hand text-base text-ink/85 leading-none">
+                Schedule adherence
+              </p>
+              <p className="font-display text-2xl text-ink mt-1.5 tabular-nums">
                 {data.summary.adherenceRate}%
               </p>
-              <div className="mt-2 h-1.5 w-full rounded-full bg-zinc-100 overflow-hidden">
+              <div className="mt-2 h-2 w-full bg-paper/75 border border-ink/20 overflow-hidden">
                 <div
-                  className="h-full rounded-full bg-orange-500"
-                  style={{ width: `${Math.min(100, data.summary.adherenceRate)}%` }}
+                  className="h-full bg-pen"
+                  style={{
+                    width: `${Math.min(100, data.summary.adherenceRate)}%`,
+                  }}
                 />
               </div>
-              <p className="font-mono text-[11px] text-zinc-400 mt-2 tabular-nums">
+              <p className="font-mono text-[11px] text-ink-soft mt-2 tabular-nums">
                 {data.summary.totalCompletedHours}h /{" "}
                 {data.summary.totalPlannedHours}h planned
               </p>
-            </div>
+            </StickyNote>
 
-            <div className="rounded-xl border border-zinc-200/90 bg-white p-4 sm:p-5">
-              <p className="text-xs text-zinc-500">Adaptive realignments</p>
-              <p className="font-mono text-2xl font-semibold text-orange-600 mt-1 tabular-nums">
+            <StickyNote tone="rose" tilt={-0.7} className="p-4 sm:p-5">
+              <p className="font-hand text-base text-ink/85 leading-none">
+                Adaptive realignments
+              </p>
+              <p className="font-display text-2xl text-pen mt-1.5 tabular-nums">
                 {data.summary.totalRealignments}
               </p>
-              <p className="text-[11px] text-zinc-400 mt-2">
+              <p className="font-body text-xs text-ink-soft mt-2">
                 Dynamic schedule updates logged
               </p>
-            </div>
+            </StickyNote>
 
-            <div className="rounded-xl border border-zinc-200/90 bg-white p-4 sm:p-5">
-              <p className="text-xs text-zinc-500">Avg. usability / accuracy</p>
-              <p className="font-mono text-2xl font-semibold text-zinc-950 mt-1 tabular-nums">
+            <StickyNote tone="sky" tilt={1} className="p-4 sm:p-5">
+              <p className="font-hand text-base text-ink/85 leading-none">
+                Avg. usability / accuracy
+              </p>
+              <p className="font-display text-2xl text-ink mt-1.5 tabular-nums">
                 {data.summary.avgEvaluation
                   ? `${data.summary.avgEvaluation.usability} / ${data.summary.avgEvaluation.scheduleAccuracy}`
                   : "N/A"}
               </p>
-              <p className="text-[11px] text-zinc-400 mt-2">
+              <p className="font-body text-xs text-ink-soft mt-2">
                 Out of 5.0 ({data.evaluations.length} reviews)
               </p>
-            </div>
+            </StickyNote>
           </div>
 
-          {/* Charts Grid */}
+          {/* Charts Grid — Graph-Paper Parchment Sheets with Pen Hatching */}
           <div className="grid gap-6 lg:grid-cols-2">
-            <div className="rounded-xl border border-zinc-200/90 bg-white p-5 sm:p-6">
-              <div className="flex items-start justify-between gap-2 mb-4">
+            <div className="bg-paper border border-ink/20 shadow-sheet grain p-5 sm:p-6 min-w-0">
+              <div className="flex flex-wrap items-start justify-between gap-2 mb-4 pb-3 border-b border-rule">
                 <div>
-                  <h2 className="text-sm font-semibold text-zinc-950">
-                    Planned vs. completed hours
+                  <h2 className="font-display text-base text-ink">
+                    Planned vs. Completed Hours
                   </h2>
-                  <p className="text-xs text-zinc-500 mt-0.5">
+                  <p className="font-body text-xs text-ink-soft mt-0.5">
                     Daily focus alignment across recent days
                   </p>
                 </div>
-                <div className="flex items-center gap-3 text-[11px] text-zinc-500 shrink-0">
+                <div className="flex items-center gap-3 text-[11px] font-mono text-ink-soft shrink-0">
                   <span className="inline-flex items-center gap-1.5">
-                    <span className="h-2.5 w-2.5 rounded-sm bg-zinc-900" />
+                    <span
+                      className="h-3 w-3 border border-ink bg-paper-deep"
+                      style={{
+                        backgroundImage:
+                          "repeating-linear-gradient(45deg, transparent 0, transparent 2px, #1E2B4A 2px, #1E2B4A 3px)",
+                      }}
+                    />
                     Planned
                   </span>
                   <span className="inline-flex items-center gap-1.5">
-                    <span className="h-2.5 w-2.5 rounded-sm bg-orange-600" />
+                    <span className="h-3 w-3 bg-pen border border-ink/30" />
                     Completed
                   </span>
                 </div>
@@ -307,47 +335,52 @@ export default function AnalyticsPage() {
               <div className="h-64 w-full">
                 {mounted && data.dailyHours.length > 0 ? (
                   <ResponsiveContainer width="100%" height="100%">
-                    <BarChart data={data.dailyHours} barGap={4}>
+                    <BarChart data={data.dailyHours} barGap={5}>
                       <CartesianGrid
-                        strokeDasharray="3 3"
-                        stroke="#e4e4e7"
+                        strokeDasharray="4 3"
+                        stroke="#BFD6E4"
                         vertical={false}
                       />
                       <XAxis
                         dataKey="date"
-                        tick={{ fontSize: 11, fill: "#71717a" }}
-                        axisLine={{ stroke: "#e4e4e7" }}
+                        tick={{ fontSize: 11, fill: "#4A5775" }}
+                        axisLine={{ stroke: "#1E2B4A", strokeOpacity: 0.3 }}
                         tickLine={false}
                       />
                       <YAxis
-                        tick={{ fontSize: 11, fill: "#71717a" }}
+                        tick={{ fontSize: 11, fill: "#4A5775" }}
                         axisLine={false}
                         tickLine={false}
                       />
                       <Tooltip
                         contentStyle={{
-                          borderRadius: 10,
-                          border: "1px solid #e4e4e7",
+                          borderRadius: 0,
+                          backgroundColor: "#FBF6E9",
+                          border: "1.5px dashed #1E2B4A",
                           fontSize: 12,
-                          boxShadow: "0 4px 12px rgba(0,0,0,0.06)",
+                          color: "#1E2B4A",
+                          boxShadow:
+                            "0 1px 0 #E6DCC0, 0 8px 18px -8px rgba(60,45,20,0.35)",
                         }}
                       />
                       <Bar
                         dataKey="plannedHours"
                         name="Planned Hours"
-                        fill="#18181b"
-                        radius={[4, 4, 0, 0]}
+                        fill="url(#paper-hatch-ink)"
+                        stroke="#1E2B4A"
+                        strokeWidth={1.2}
                       />
                       <Bar
                         dataKey="completedHours"
                         name="Completed Hours"
-                        fill="#ea580c"
-                        radius={[4, 4, 0, 0]}
+                        fill="#C23B4A"
+                        stroke="#1E2B4A"
+                        strokeWidth={1}
                       />
                     </BarChart>
                   </ResponsiveContainer>
                 ) : (
-                  <div className="h-full flex items-center justify-center text-xs text-zinc-400">
+                  <div className="h-full flex items-center justify-center font-hand text-base text-ink-soft">
                     Generate and complete schedule blocks to populate daily
                     hours.
                   </div>
@@ -355,12 +388,12 @@ export default function AnalyticsPage() {
               </div>
             </div>
 
-            <div className="rounded-xl border border-zinc-200/90 bg-white p-5 sm:p-6">
-              <div className="mb-4">
-                <h2 className="text-sm font-semibold text-zinc-950">
-                  Workload by category
+            <div className="bg-paper border border-ink/20 shadow-sheet grain p-5 sm:p-6 min-w-0">
+              <div className="mb-4 pb-3 border-b border-rule">
+                <h2 className="font-display text-base text-ink">
+                  Workload by Category
                 </h2>
-                <p className="text-xs text-zinc-500 mt-0.5">
+                <p className="font-body text-xs text-ink-soft mt-0.5">
                   Estimated focus minutes across coursework and personal tasks
                 </p>
               </div>
@@ -374,12 +407,12 @@ export default function AnalyticsPage() {
                         nameKey="category"
                         cx="50%"
                         cy="50%"
-                        innerRadius={54}
-                        outerRadius={88}
+                        innerRadius={52}
+                        outerRadius={86}
                         paddingAngle={3}
-                        label={({ name }) =>
-                          String(name).replace("_", " ")
-                        }
+                        stroke="#FBF6E9"
+                        strokeWidth={2}
+                        label={({ name }) => String(name).replace("_", " ")}
                       >
                         {data.tasksByCategory.map((entry, index) => (
                           <Cell
@@ -390,157 +423,179 @@ export default function AnalyticsPage() {
                       </Pie>
                       <Tooltip
                         contentStyle={{
-                          borderRadius: 10,
-                          border: "1px solid #e4e4e7",
+                          borderRadius: 0,
+                          backgroundColor: "#FBF6E9",
+                          border: "1.5px dashed #1E2B4A",
                           fontSize: 12,
-                          boxShadow: "0 4px 12px rgba(0,0,0,0.06)",
+                          color: "#1E2B4A",
+                          boxShadow:
+                            "0 1px 0 #E6DCC0, 0 8px 18px -8px rgba(60,45,20,0.35)",
                         }}
                       />
                     </PieChart>
                   </ResponsiveContainer>
                 ) : (
-                  <div className="h-full flex items-center justify-center text-xs text-zinc-400">
-                    No category metrics yet.
+                  <div className="h-full flex items-center justify-center font-hand text-base text-ink-soft">
+                    No category metrics recorded yet.
                   </div>
                 )}
               </div>
             </div>
           </div>
 
-          {/* Objective 06 System Evaluation + Audit Log */}
+          {/* Archival Evaluation Ledger + Rating Slip */}
           <div className="grid gap-6 lg:grid-cols-12 items-start">
-            <form
-              onSubmit={handleSubmitEvaluation}
-              className="lg:col-span-5 rounded-xl border border-zinc-200/90 bg-white p-5 sm:p-6 space-y-4"
-            >
-              <div>
-                <h2 className="text-sm font-semibold text-zinc-950">
-                  System usability & accuracy rating
-                </h2>
-                <p className="text-xs text-zinc-500 mt-1 leading-relaxed">
-                  Record structured tester ratings for schedule fit, usability,
-                  and realignment helpfulness.
-                </p>
-              </div>
-
-              <ScorePicker
-                label="Scheduling accuracy"
-                value={accuracy}
-                onChange={setAccuracy}
-              />
-              <ScorePicker
-                label="Interface usability"
-                value={usability}
-                onChange={setUsability}
-              />
-              <ScorePicker
-                label="Adaptive realignment helpfulness"
-                value={realignmentHelp}
-                onChange={setRealignmentHelp}
-              />
-
-              <div>
-                <label
-                  htmlFor="eval-notes"
-                  className="block text-xs font-medium text-zinc-700 mb-1.5"
+            <div className="lg:col-span-5 min-w-0">
+              <Slip tilt={-0.3} tape>
+                <form
+                  onSubmit={handleSubmitEvaluation}
+                  className="space-y-4"
                 >
-                  Reviewer notes
-                </label>
-                <textarea
-                  id="eval-notes"
-                  rows={3}
-                  value={notes}
-                  onChange={(e) => setNotes(e.target.value)}
-                  placeholder="Observations on timetable fit, clarity of priorities, or mid-day realignment..."
-                  className="w-full rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm text-zinc-900 placeholder:text-zinc-400 focus:border-orange-500 focus:outline-none focus:ring-2 focus:ring-orange-500/20"
-                />
-              </div>
+                  <div className="pb-2.5 border-b border-rule">
+                    <h2 className="font-display text-base text-ink">
+                      System Usability &amp; Accuracy Rating
+                    </h2>
+                    <p className="font-body text-xs text-ink-soft mt-1 leading-relaxed">
+                      Record structured tester ratings for schedule fit,
+                      usability, and realignment helpfulness.
+                    </p>
+                  </div>
 
-              <button
-                type="submit"
-                disabled={submitting}
-                className="w-full inline-flex h-10 items-center justify-center gap-2 rounded-lg bg-zinc-900 px-4 text-sm font-medium text-white hover:bg-zinc-800 transition-colors cursor-pointer disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-600 focus-visible:ring-offset-1"
-              >
-                {submitting ? (
-                  <Loader2 className="h-4 w-4 animate-spin" />
-                ) : (
-                  <Send className="h-4 w-4 text-orange-400" />
-                )}
-                Submit rating
-              </button>
-            </form>
+                  <ScorePicker
+                    label="Scheduling accuracy"
+                    value={accuracy}
+                    onChange={setAccuracy}
+                  />
+                  <ScorePicker
+                    label="Interface usability"
+                    value={usability}
+                    onChange={setUsability}
+                  />
+                  <ScorePicker
+                    label="Adaptive realignment helpfulness"
+                    value={realignmentHelp}
+                    onChange={setRealignmentHelp}
+                  />
 
-            <div className="lg:col-span-7 rounded-xl border border-zinc-200/90 bg-white p-5 sm:p-6 space-y-5">
-              <div>
-                <h2 className="text-sm font-semibold text-zinc-950 mb-3">
-                  Recorded evaluations
-                </h2>
+                  <div>
+                    <label
+                      htmlFor="eval-notes"
+                      className="block font-display text-xs text-ink mb-1.5"
+                    >
+                      Reviewer notes
+                    </label>
+                    <textarea
+                      id="eval-notes"
+                      rows={3}
+                      value={notes}
+                      onChange={(e) => setNotes(e.target.value)}
+                      placeholder="Observations on timetable fit, clarity of priorities, or mid-day realignment..."
+                      className={paperInput}
+                    />
+                  </div>
+
+                  <button
+                    type="submit"
+                    disabled={submitting}
+                    className={`w-full h-10 ${primaryBtn}`}
+                  >
+                    {submitting ? (
+                      <Loader2 className="h-4 w-4 animate-spin" />
+                    ) : (
+                      <Send className="h-4 w-4" />
+                    )}
+                    Submit rating
+                  </button>
+                </form>
+              </Slip>
+            </div>
+
+            <div className="lg:col-span-7 min-w-0">
+              <NotebookPage>
+                <div className="flex flex-wrap items-center justify-between gap-2 pb-3 mb-4 border-b border-rule">
+                  <div>
+                    <h2 className="font-display text-lg text-ink">
+                      Verified Evaluation Ledger
+                    </h2>
+                    <p className="font-hand text-base text-ink-soft leading-none">
+                      Student feedback &amp; adaptive realignment audit trail
+                    </p>
+                  </div>
+                  {data.summary.avgEvaluation && (
+                    <StampBadge tone="pen" tilt={1.5}>
+                      ★ {data.summary.avgEvaluation.scheduleAccuracy} / 5.0
+                    </StampBadge>
+                  )}
+                </div>
 
                 {data.evaluations.length === 0 ? (
-                  <p className="text-xs text-zinc-500">
+                  <p className="font-body text-xs text-ink-soft">
                     No evaluations recorded yet.
                   </p>
                 ) : (
-                  <div className="space-y-2.5">
+                  <div className="space-y-3">
                     {data.evaluations.map((ev) => (
                       <div
                         key={ev.id}
-                        className="rounded-lg border border-zinc-200/80 bg-zinc-50/60 p-3.5 space-y-1.5"
+                        className="border border-ink/20 bg-paper-deep/45 p-3.5 space-y-1.5"
                       >
                         <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-                          <div className="flex flex-wrap items-center gap-2 font-mono font-medium text-zinc-800 tabular-nums">
-                            <span>Accuracy {ev.scheduleAccuracyScore}/5</span>
-                            <span className="text-zinc-300">|</span>
-                            <span>Usability {ev.usabilityScore}/5</span>
-                            <span className="text-zinc-300">|</span>
-                            <span>Realignment {ev.realignmentHelpfulness}/5</span>
+                          <div className="flex flex-wrap items-center gap-2 font-mono font-semibold text-ink tabular-nums">
+                            <StampBadge tone="green" tilt={-0.8}>
+                              Verified
+                            </StampBadge>
+                            <span>Acc {ev.scheduleAccuracyScore}/5</span>
+                            <span className="text-ink-soft/40">|</span>
+                            <span>Use {ev.usabilityScore}/5</span>
+                            <span className="text-ink-soft/40">|</span>
+                            <span>Realign {ev.realignmentHelpfulness}/5</span>
                           </div>
-                          <span className="font-mono text-[11px] text-zinc-400 tabular-nums">
+                          <span className="font-mono text-[11px] text-ink-soft tabular-nums">
                             {new Date(ev.createdAt).toLocaleDateString()}
                           </span>
                         </div>
                         {ev.notes && (
-                          <p className="text-xs text-zinc-600 leading-relaxed">
-                            {ev.notes}
+                          <p className="font-body text-xs text-ink-soft leading-relaxed">
+                            “{ev.notes}”
                           </p>
                         )}
                       </div>
                     ))}
                   </div>
                 )}
-              </div>
 
-              <div className="pt-4 border-t border-zinc-100">
-                <h3 className="text-xs font-semibold text-zinc-700 mb-3">
-                  Recent realignment events
-                </h3>
-                {data.recentLogs.length === 0 ? (
-                  <p className="text-xs text-zinc-500">
-                    No realignment events logged yet.
-                  </p>
-                ) : (
-                  <div className="space-y-2 max-h-60 overflow-y-auto pr-1">
-                    {data.recentLogs.map((log) => (
-                      <div
-                        key={log.id}
-                        className="rounded-lg border border-zinc-200/80 px-3.5 py-2.5 text-xs"
-                      >
-                        <div className="flex items-center justify-between font-medium text-zinc-800">
-                          <span className="capitalize text-orange-700 font-semibold">
-                            {log.triggerEvent.replace("_", " ")}
-                          </span>
-                          <span className="font-mono text-[11px] text-zinc-400 tabular-nums">
-                            {log.scheduleDate}
-                          </span>
+                <div className="pt-5 mt-5 border-t border-rule">
+                  <h3 className="font-display text-sm text-ink mb-3">
+                    Recent Realignment Events
+                  </h3>
+                  {data.recentLogs.length === 0 ? (
+                    <p className="font-body text-xs text-ink-soft">
+                      No realignment events logged yet.
+                    </p>
+                  ) : (
+                    <div className="space-y-2.5 max-h-60 overflow-y-auto pr-1">
+                      {data.recentLogs.map((log) => (
+                        <div
+                          key={log.id}
+                          className="border-l-2 border-pen bg-paper-deep/35 pl-3 pr-3 py-2 text-xs"
+                        >
+                          <div className="flex items-center justify-between font-medium text-ink">
+                            <span className="font-display capitalize text-pen">
+                              {log.triggerEvent.replace("_", " ")}
+                            </span>
+                            <span className="font-mono text-[11px] text-ink-soft tabular-nums">
+                              {log.scheduleDate}
+                            </span>
+                          </div>
+                          <p className="font-body text-ink-soft mt-1 leading-snug">
+                            {log.aiSummary}
+                          </p>
                         </div>
-                        <p className="text-zinc-600 mt-1 leading-snug">
-                          {log.aiSummary}
-                        </p>
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              </NotebookPage>
             </div>
           </div>
         </div>
