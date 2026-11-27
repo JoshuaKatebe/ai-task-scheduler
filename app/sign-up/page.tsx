@@ -14,9 +14,9 @@ export default function SignUpPage() {
   const [regNo, setRegNo] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [storageMode, setStorageMode] = useState<"neon" | "local-fallback">(
-    "local-fallback"
-  );
+  const [storageMode, setStorageMode] = useState<
+    "neon" | "local-fallback" | null
+  >(null);
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
@@ -28,7 +28,7 @@ export default function SignUpPage() {
           router.replace("/dashboard");
         }
       })
-      .catch(() => undefined);
+      .catch(() => setStorageMode("local-fallback"));
   }, [router]);
 
   async function handleSubmit(e: React.FormEvent) {
@@ -36,7 +36,7 @@ export default function SignUpPage() {
     setLoading(true);
     try {
       const result = await signUpWithEmail({
-        storageMode,
+        storageMode: storageMode ?? "neon",
         name,
         email,
         password,
@@ -66,9 +66,11 @@ export default function SignUpPage() {
             </span>
             <span className="font-semibold text-white">AlignAI</span>
           </Link>
-          <span className="rounded-full bg-white/10 px-2.5 py-0.5 text-[11px] font-medium text-slate-300">
-            {storageMode === "neon" ? "NeonDB Mode" : "Local Fallback"}
-          </span>
+          {storageMode === "local-fallback" && (
+            <span className="rounded-full bg-white/10 px-2.5 py-0.5 text-[11px] font-medium text-slate-300">
+              Local Fallback
+            </span>
+          )}
         </div>
 
         <h1 className="text-2xl font-semibold text-white">

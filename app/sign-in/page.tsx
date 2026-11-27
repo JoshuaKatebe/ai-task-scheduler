@@ -10,11 +10,11 @@ import type { SystemStatus } from "@/lib/types";
 
 export default function SignInPage() {
   const router = useRouter();
-  const [email, setEmail] = useState("gift@student.edu");
-  const [password, setPassword] = useState("student-demo-password");
-  const [storageMode, setStorageMode] = useState<"neon" | "local-fallback">(
-    "local-fallback"
-  );
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [storageMode, setStorageMode] = useState<
+    "neon" | "local-fallback" | null
+  >(null);
   const [loading, setLoading] = useState(false);
   const [demoLoading, setDemoLoading] = useState(false);
 
@@ -27,7 +27,7 @@ export default function SignInPage() {
           router.replace("/dashboard");
         }
       })
-      .catch(() => undefined);
+      .catch(() => setStorageMode("local-fallback"));
   }, [router]);
 
   async function handleSubmit(e: React.FormEvent) {
@@ -35,7 +35,7 @@ export default function SignInPage() {
     setLoading(true);
     try {
       const result = await signInWithEmail({
-        storageMode,
+        storageMode: storageMode ?? "neon",
         email,
         password,
       });
@@ -79,23 +79,17 @@ export default function SignInPage() {
             </span>
             <span className="font-semibold text-white">AlignAI</span>
           </Link>
-          <span className="rounded-full bg-white/10 px-2.5 py-0.5 text-[11px] font-medium text-slate-300">
-            {storageMode === "neon" ? "NeonDB Mode" : "Local Fallback"}
-          </span>
+          {storageMode === "local-fallback" && (
+            <span className="rounded-full bg-white/10 px-2.5 py-0.5 text-[11px] font-medium text-slate-300">
+              Local Fallback
+            </span>
+          )}
         </div>
 
         <h1 className="text-2xl font-semibold text-white">Welcome back</h1>
         <p className="mt-1 text-sm text-slate-400">
           Sign in to access your AI task queue and daily schedule.
         </p>
-
-        {storageMode === "neon" && (
-          <div className="mt-6 rounded-xl border border-indigo-400/30 bg-indigo-500/10 p-3.5 text-xs text-indigo-100 leading-relaxed">
-            NeonDB & Better Auth are active. The seeded student account (
-            <span className="font-mono text-white">gift@student.edu</span>) is
-            pre-filled below, or you can create a new student account.
-          </div>
-        )}
 
         {storageMode === "local-fallback" && (
           <div className="mt-6 rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-4">
